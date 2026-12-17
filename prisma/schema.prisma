@@ -1,0 +1,104 @@
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  DONOR
+  NGO
+  VOLUNTEER
+  ADMIN
+}
+
+enum FoodCategory {
+  COOKED_MEALS
+  VEGETABLES
+  FRUITS
+  BAKERY
+  PACKAGED
+  OTHER
+}
+
+enum DonationStatus {
+  AVAILABLE
+  RESERVED
+  COMPLETED
+  EXPIRED
+  CANCELLED
+}
+
+enum RequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  COMPLETED
+}
+
+model User {
+  id           String       @id @default(cuid())
+  clerkId      String?      @unique
+  name         String
+  email        String       @unique
+  role         Role
+  organization Organization?
+
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+}
+
+model Organization {
+  id        String   @id @default(cuid())
+  name      String
+  address   String
+  latitude  Float?
+  longitude Float?
+
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id])
+
+  donations FoodDonation[]
+  requests  FoodRequest[]
+
+  createdAt DateTime @default(now())
+}
+
+model FoodDonation {
+  id             String         @id @default(cuid())
+  foodName       String
+  description    String?
+  category       FoodCategory
+  totalQuantity  Int
+  availableQty   Int
+  pickupDeadline DateTime
+  address        String
+  latitude       Float?
+  longitude      Float?
+  status         DonationStatus @default(AVAILABLE)
+
+  donorId        String
+  donor          Organization   @relation(fields: [donorId], references: [id])
+
+  requests       FoodRequest[]
+
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+}
+
+model FoodRequest {
+  id         String        @id @default(cuid())
+  quantity   Int
+  status     RequestStatus @default(PENDING)
+
+  donationId String
+  donation   FoodDonation  @relation(fields: [donationId], references: [id])
+
+  ngoId      String
+  ngo        Organization  @relation(fields: [ngoId], references: [id])
+
+  createdAt  DateTime      @default(now())
+}
